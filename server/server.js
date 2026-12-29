@@ -13,7 +13,7 @@ await db.query('create table if not exists mail(id bigserial primary key,who tex
 await db.query('create table if not exists day(d int not null,k char(16) not null,name text not null,t int not null,primary key(d,k))');
 // площадь: события хозяина, время админ абьюза, доски лидеров без хозяина
 let hub={ev:[],ab:null,adm:'',admN:'',hid:[],w:{},brd:{}},cmds=[];{const n=await db.query("select v from meta where k='hub'");if(n.rows[0])hub={...hub,...JSON.parse(n.rows[0].v)}}
-const hubSave=()=>db.query("insert into meta(k,v) values('hub',$1) on conflict(k) do update set v=excluded.v",[JSON.stringify(hub)]),EVK=['rain','moon','meteor','tornado','ice','nitro','disco','ufo','quake','crate','mult','bounce','giant','mini','lava','carrain','gold','boss','fly','mirror','quiz','spin','gifts','radar','king'],
+const hubSave=()=>db.query("insert into meta(k,v) values('hub',$1) on conflict(k) do update set v=excluded.v",[JSON.stringify(hub)]),EVK=['rain','moon','meteor','tornado','ice','nitro','disco','ufo','quake','crate','mult','bounce','giant','mini','lava','carrain','gold','boss','fly','mirror','quiz','spin','gifts','radar','king','night','storm','fire','heavy','turbo','hunt'],
  CMDK=['tp','tpall','freeze','launch','spin','size','csize','cash','boom','kick','mute','msg','say','fire','stop','clear','wheel','fix','nitro','car'];
 // хозяин узнаётся по ключу при любом обращении: с этого момента его нет ни на одной доске
 const markAdm=async(k,name)=>{if(!admKey(k))return 0;const id=sha(k).slice(0,16),n=name==null?hub.admN:String(name).trim().toLowerCase().slice(0,16);if(hub.adm!==id||n!==hub.admN){hub.adm=id;hub.admN=n;topAt=0;tops=null;await hubSave()}return 1};
@@ -24,7 +24,7 @@ const body=async(q,max)=>{let b='';for await(const c of q){b+=c;if(b.length>max)
 const H={'access-control-allow-origin':'*','access-control-allow-methods':'GET,PUT,POST,OPTIONS','access-control-allow-headers':'content-type,authorization','access-control-max-age':'86400','content-type':'application/json; charset=utf-8','cache-control':'no-store'};
 const out=(r,c,o)=>{r.writeHead(c,H);r.end(o?JSON.stringify(o):'')};
 export const app=http.createServer(async(q,r)=>{try{
- if(q.method=='OPTIONS')return out(r,204);if(q.url=='/'||q.url=='/health')return out(r,200,{ok:true,ws:1,v:12});
+ if(q.method=='OPTIONS')return out(r,204);if(q.url=='/'||q.url=='/health')return out(r,200,{ok:true,ws:1,v:14});
  const ip=String(q.headers['x-forwarded-for']||q.socket.remoteAddress).split(',')[0],n=(hits.get(ip)||0)+1;hits.set(ip,n);if(n>300)return out(r,429,{error:'Слишком часто'});
  if(q.url=='/news'&&q.method=='GET')return out(r,200,news);
  if(q.url=='/hub'&&q.method=='GET'){const t=Date.now(),k=/^Bearer ([\w-]{12,64})$/.exec(q.headers.authorization||''),id=k?sha(k[1]).slice(0,16):'',_=k&&await markAdm(k[1]),T=await board(),f=L=>L.map(x=>({n:x.n,v:x.v,me:!!id&&x.k===id}));if(id&&seen.size<50000)seen.set(id,t);cmds=cmds.filter(c=>t-c.at<45_000);return out(r,200,{now:t,ev:hub.ev.filter(e=>e.at+e.T*1000>t),ab:hub.ab,w:hub.w||{},brd:hub.brd||{},onl:onlineN(),dev:hub.admN?[hub.admN]:[],cmd:cmds.filter(c=>c.who?c.who===id:!(id&&id===hub.adm)).map(({who,...c})=>c),top:{money:f(T.money),time:f(T.time),wins:f(T.wins)}})}
